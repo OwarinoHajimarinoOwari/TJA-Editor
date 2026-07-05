@@ -11,7 +11,7 @@
     <style>
         body { font-family: 'Inter', 'Noto Sans JP', sans-serif; background-color: #f0f2f5; }
         
-        .hit-circle { position: absolute; left: 145px; top: 50%; width: 60px; height: 60px; border: 2px solid #808080; border-radius: 50%; box-shadow: none; z-index: 15; transform: translateY(-50%); background-color: transparent; display: flex; justify-content: center; align-items: center; pointer-events: none; }
+        .hit-circle { position: absolute; left: 145px; top: 50%; width: 60px; height: 60px; border: 2px solid #808080; border-radius: 50%; box-shadow: none; z-index: 15; transform: translateY(-50%); background-color: transparent; display: flex; justify-content: center; align-items: center; pointer-events: none; transition: transform 0.05s linear; }
         .hit-circle-small { width: 40px; height: 40px; border: 2px solid #808080; border-radius: 50%; background-color: transparent; }
         
         #preview-container { position: relative; overflow: hidden; background: linear-gradient(to right, #6b7280, #4b5563); border-top: 4px solid #374151; height: 80px; }
@@ -21,8 +21,8 @@
         .lane { position: absolute; top: 0; bottom: 0; height: auto; left: 0; right: 0; background-color: rgba(0, 0, 0, 0.2); border-top: 2px solid rgba(255, 255, 255, 0.3); border-bottom: 2px solid rgba(255, 255, 255, 0.3); z-index: 10; }
         
         #judge-display { position: absolute; left: 120px; top: 30%; transform: translateX(-50%); z-index: 40; pointer-events: none; }
-        .judge-item { position: absolute; transform: translateX(-50%); font-size: 1.875rem; font-weight: 700; white-space: nowrap; animation: judgeAnim 0.2s ease-out forwards; -webkit-text-stroke: 6px black; paint-order: stroke fill; }
-        @keyframes judgeAnim { from { transform: translateX(-50%) translateY(-20px); opacity: 1; } to { transform: translateX(-50%) translateY(0); opacity: 1; } }
+        .judge-item { position: absolute; transform: translateX(-50%); font-size: 1.875rem; font-weight: 700; white-space: nowrap; -webkit-text-stroke: 6px black; paint-order: stroke fill; opacity: 0; }
+        @keyframes judgeAnim { 0% { transform: translateX(-50%) translateY(-20px); opacity: 1; } 80% { transform: translateX(-50%) translateY(0); opacity: 1; } 100% { transform: translateX(-50%) translateY(0); opacity: 0; } }
         
         #roll-count-display { position: absolute; left: 175px; top: 30%; transform: translateX(-50%); z-index: 40; color: white; font-size: 1.875rem; font-weight: 700; opacity: 0; transition: opacity 0.1s; pointer-events: none; -webkit-text-stroke: 6px black; paint-order: stroke fill; }
         
@@ -33,7 +33,7 @@
         #measure-display { position: absolute; left: 175px; top: 50%; transform: translate(-50%, -50%) translateY(-30px); z-index: 40; font-size: 0.85rem; font-weight: 600; color: rgba(255, 255, 255, 0.9); text-align: center; white-space: nowrap; background-color: rgba(0, 0, 0, 0.4); padding: 2px 6px; border-radius: 4px; cursor: text; transition: background-color 0.2s; outline: none; min-width: 40px; -webkit-text-stroke: 1px black; paint-order: stroke fill; }
         #measure-display:hover, #measure-display:focus { background-color: rgba(0, 0, 0, 0.8); }
         
-        .hit-effect-base { position: absolute; top: 50%; transform: translateY(-50%); opacity: 0; transition: opacity 0.2s ease-out; z-index: 35; pointer-events: none; }
+        .hit-effect-base { position: absolute; top: 50%; transform: translateY(-50%); opacity: 0; transition: opacity 0.2s ease-out, transform 0.05s linear; z-index: 35; pointer-events: none; }
         .hit-effect-base.effect-fade { opacity: 1; transition-duration: 0s; }
         #don-effect-left { left: 45px; width: 50px; height: 50px; clip-path: polygon(0% 0%, 50% 0%, 50% 100%, 0% 100%); }
         #don-effect-right { left: 45px; width: 50px; height: 50px; clip-path: polygon(50% 0%, 100% 0%, 100% 100%, 50% 100%); }
@@ -125,11 +125,11 @@ BALLOON:10
 #SCROLL 2.0
 11111111,
 #SUDDEN 2.0 1.0
-#JPOSSCROLL 1 473 1
+#JPOSSCROLL 1 473+10i 1
 #SCROLL 0+1i
 11111111,
 #SUDDEN 0 0
-#JPOSSCROLL 1 473 0
+#JPOSSCROLL 1 473+10i 0
 #SCROLL 0.5+0.5i
 11111111,
 #SCROLL 1.0
@@ -428,7 +428,7 @@ BALLOON:10
         const audioBuffers = {};
         
         let musicAudioBuffer = null, musicSourceNode = null, autoSeSourceNode = null;
-        let isPlaying = false, animationFrameId = null, logicIntervalId = null, lastBPM = 120, currentCombo = 0, currentElapsedTime = 0.0, currentMeasureIndex = 0;
+        let isPlaying = false, animationFrameId = null, lastBPM = 120, currentCombo = 0, currentElapsedTime = 0.0, currentMeasureIndex = 0;
         let currentEditorLine = 0, highlightNoteLine = -1, highlightNoteCol = -1;
         let simulationStartOffset = 0, simulationStartTime = 0;
         let stopAtTime = null, chartCoolDownUntil = null, uploadedMusicFileName = null, uploadedMusicObjectURL = null;
@@ -446,11 +446,26 @@ BALLOON:10
 
         const HIT_POSITION_X_DEFAULT = 175, BASE_SCROLL_FACTOR = 2.1, JPOS_INPUT_STANDARD_WIDTH = 948, JPOS_ACTUAL_MEASURE_WIDTH = 480;
         let HIT_POSITION_X = 175;
+        let HIT_POSITION_Y = 0;
         const NOTE_COLORS = { '1': '#F44336', '2': '#2196F3', '3': '#F44336', '4': '#2196F3', '5': '#FFC107', '6': '#FFC107', '7': '#f97902' };
         const NOTE_SIZE = { '1': 15, '2': 15, '3': 22.5, '4': 22.5, '5': 15, '6': 22.5, '7': 15 };
         const JUDGE_PERFECT = 0.025025, JUDGE_GOOD = 0.075075, JUDGE_BAD = 0.108442;
 
         let state_currentBPM = 120, state_isGogo = false, state_jposStartTime = -Infinity, state_jposDuration = 0, state_jposStartX = HIT_POSITION_X_DEFAULT, state_jposEndX = HIT_POSITION_X_DEFAULT, state_jposEasing = 0;
+        let state_jposStartY = 0, state_jposEndY = 0;
+
+        // updateChartState高速化用ステート変数
+        let lastStateTime = -999999;
+        let commandPointer = 0;
+        let memo_currentBPM = 120;
+        let memo_isGogo = false;
+        let memo_jposStartTime = -Infinity;
+        let memo_jposDuration = 0;
+        let memo_jposStartX = HIT_POSITION_X_DEFAULT;
+        let memo_jposEndX = HIT_POSITION_X_DEFAULT;
+        let memo_jposStartY = 0;
+        let memo_jposEndY = 0;
+        let memo_jposEasing = 0;
 
         let fastKeyMap = {};
         function buildFastKeyMap() {
@@ -690,7 +705,6 @@ BALLOON:10
         }
 
         function calculateEasing(t, type) { return t; }
-        function lowerBound(arr, time) { let lo = 0, hi = arr.length; while (lo < hi) { const mid = (lo + hi) >>> 1; if (arr[mid].time < time) lo = mid + 1; else hi = mid; } return lo; }
         
         function prepareChartCache(chart) { 
             if (!chart) return; 
@@ -956,7 +970,51 @@ BALLOON:10
             
             function parseHeader(line) { const parts = line.split(':'); if (parts.length < 2) return; const key = parts[0].toUpperCase(), value = parts.slice(1).join(':').trim(); try { switch (key) { case 'TITLE': globalConfig.TITLE = value; break; case 'SUBTITLE': globalConfig.SUBTITLE = value; break; case 'BPM': globalConfig.BPM = parseFloat(value) * playbackSpeed; break; case 'WAVE': globalConfig.WAVE = value; break; case 'OFFSET': globalConfig.OFFSET = parseFloat(value) / playbackSpeed; break; case 'BALLOON': const ballonValues = value.split(',').map(v => parseInt(v.trim(), 10)).filter(v => !isNaN(v)); if (currentChart) { currentChart.ballonList = ballonValues; } else { globalConfig.BALLOON = ballonValues; } break; } } catch (e) { } }
             function resetCourseState(key) { const newChart = { notes: [], commands: [], errors: [], maxCombo: 0, endTime: 0, measureEndTime: 0, barlineTimes: [0.0], allMeasureTimes: [0.0], ballonList: [], ballonIndex: 0, courseName: key, isBMScroll: false, isHBScroll: false }; courses[key] = newChart; currentChart = newChart; currentBPM = globalConfig.BPM; currentTime = 1.0; if (globalConfig.OFFSET < 0) { currentTime -= globalConfig.OFFSET; } currentMeasureRatio = 1.0; currentRoll = null; isGogo = false; currentScroll = 1.0; currentScrollY = 0.0; currentBarline = true; barlineNeeded = false; currentSudden = { n: 0, m: 0 }; currentChart.commands.push({ parseId: parseIdCounter++, time: -Infinity, type: 'BPMCHANGE', value: currentBPM }); currentChart.commands.push({ parseId: parseIdCounter++, time: -Infinity, type: 'SCROLL', value: 1.0, valueY: 0.0 }); currentChart.commands.push({ parseId: parseIdCounter++, time: -Infinity, type: 'BARLINEON' }); }
-            function parseCommand(commandStr) { if (!currentChart) return; const spaceIndex = commandStr.indexOf(' '); let commandName = commandStr, valueStr = ""; if (spaceIndex !== -1) { commandName = commandStr.substring(0, spaceIndex); valueStr = commandStr.substring(spaceIndex + 1).trim(); } switch (commandName) { case "#BPMCHANGE": const bpmValue = parseFloat(valueStr); if (!isNaN(bpmValue)) { currentBPM = bpmValue * playbackSpeed; currentChart.commands.push({ parseId: parseIdCounter++, time: currentTime, type: 'BPMCHANGE', value: bpmValue * playbackSpeed }); } break; case "#DELAY": const delayValue = parseFloat(valueStr); if (!isNaN(delayValue)) { const adjustedDelay = delayValue / playbackSpeed; currentChart.commands.push({ parseId: parseIdCounter++, time: currentTime, type: 'DELAY', value: adjustedDelay }); currentTime += adjustedDelay; } break; case "#MEASURE": const parts = valueStr.split('/'); if (parts.length === 2) { const num = parseFloat(parts[0]), den = parseFloat(parts[1]); if (!isNaN(num) && !isNaN(den) && den > 0) { currentMeasureRatio = num / den; currentChart.commands.push({ parseId: parseIdCounter++, time: currentTime, type: 'MEASURE', value: valueStr, ratio: currentMeasureRatio }); } } break; case "#GOGOSTART": isGogo = true; currentChart.commands.push({ parseId: parseIdCounter++, time: currentTime, type: 'GOGOSTART' }); break; case "#GOGOEND": isGogo = false; currentChart.commands.push({ parseId: parseIdCounter++, time: currentTime, type: 'GOGOEND' }); break; case "#SCROLL": let real = 1.0, imag = 0.0, parsed = false; let match = valueStr.match(/^([+-]?\d*\.?\d*)\s*([+-]\d*\.?\d*)\s*i$/); if (match) { real = parseFloat(match[1] || '0'); imag = parseFloat(match[2] || '1'); parsed = true; } if (!parsed) { match = valueStr.match(/^([+-]?\d*\.?\d*)\s*i$/); if (match) { real = 0.0; imag = parseFloat(match[1] || '1'); if (match[1] === '+') imag = 1; if (match[1] === '-') imag = -1; parsed = true; } } if (!parsed) { match = valueStr.match(/^([+-]?\d*\.?\d*)$/); if (match && match[1] !== "") { real = parseFloat(match[1]); imag = 0.0; parsed = true; } } if (parsed && !isNaN(real) && !isNaN(imag)) { currentScroll = real; currentScrollY = imag; currentChart.commands.push({ parseId: parseIdCounter++, time: currentTime, type: 'SCROLL', value: currentScroll, valueY: currentScrollY }); } break; case "#JPOSSCROLL": const args = valueStr.split(' '), duration = parseFloat(args[0] || 0) / playbackSpeed, inputDistance = parseFloat(args[1] || 0), direction = parseInt(args[2] || 0); const calculatedDistance = (inputDistance / JPOS_INPUT_STANDARD_WIDTH) * JPOS_ACTUAL_MEASURE_WIDTH; const relativeX = calculatedDistance * (direction === 0 ? -1 : 1); currentChart.commands.push({ parseId: parseIdCounter++, time: currentTime, type: 'JPOSSCROLL', duration: duration, relativeX: relativeX, easing: 0 }); break; case "#BARLINEON": currentBarline = true; currentChart.commands.push({ parseId: parseIdCounter++, time: currentTime, type: 'BARLINEON' }); break; case "#BARLINEOFF": currentBarline = false; currentChart.commands.push({ parseId: parseIdCounter++, time: currentTime, type: 'BARLINEOFF' }); break; case "#SUDDEN": const suddenArgs = valueStr.split(' '); currentSudden = { n: parseFloat(suddenArgs[0] || 0) / playbackSpeed, m: parseFloat(suddenArgs[1] || 0) / playbackSpeed }; break; } }
+            function parseCommand(commandStr) { 
+                if (!currentChart) return; 
+                const spaceIndex = commandStr.indexOf(' '); let commandName = commandStr, valueStr = ""; 
+                if (spaceIndex !== -1) { commandName = commandStr.substring(0, spaceIndex); valueStr = commandStr.substring(spaceIndex + 1).trim(); } 
+                switch (commandName) { 
+                    case "#BPMCHANGE": const bpmValue = parseFloat(valueStr); if (!isNaN(bpmValue)) { currentBPM = bpmValue * playbackSpeed; currentChart.commands.push({ parseId: parseIdCounter++, time: currentTime, type: 'BPMCHANGE', value: bpmValue * playbackSpeed }); } break; 
+                    case "#DELAY": const delayValue = parseFloat(valueStr); if (!isNaN(delayValue)) { const adjustedDelay = delayValue / playbackSpeed; currentChart.commands.push({ parseId: parseIdCounter++, time: currentTime, type: 'DELAY', value: adjustedDelay }); currentTime += adjustedDelay; } break; 
+                    case "#MEASURE": const parts = valueStr.split('/'); if (parts.length === 2) { const num = parseFloat(parts[0]), den = parseFloat(parts[1]); if (!isNaN(num) && !isNaN(den) && den > 0) { currentMeasureRatio = num / den; currentChart.commands.push({ parseId: parseIdCounter++, time: currentTime, type: 'MEASURE', value: valueStr, ratio: currentMeasureRatio }); } } break; 
+                    case "#GOGOSTART": isGogo = true; currentChart.commands.push({ parseId: parseIdCounter++, time: currentTime, type: 'GOGOSTART' }); break; 
+                    case "#GOGOEND": isGogo = false; currentChart.commands.push({ parseId: parseIdCounter++, time: currentTime, type: 'GOGOEND' }); break; 
+                    case "#SCROLL": 
+                        let real = 1.0, imag = 0.0, parsed = false; 
+                        let match = valueStr.match(/^([+-]?\d*\.?\d*)\s*([+-]\d*\.?\d*)\s*i$/); 
+                        if (match) { real = parseFloat(match[1] || '0'); imag = parseFloat(match[2] || '1'); parsed = true; } 
+                        if (!parsed) { match = valueStr.match(/^([+-]?\d*\.?\d*)\s*i$/); if (match) { real = 0.0; imag = parseFloat(match[1] || '1'); if (match[1] === '+') imag = 1; if (match[1] === '-') imag = -1; parsed = true; } } 
+                        if (!parsed) { match = valueStr.match(/^([+-]?\d*\.?\d*)$/); if (match && match[1] !== "") { real = parseFloat(match[1]); imag = 0.0; parsed = true; } } 
+                        if (parsed && !isNaN(real) && !isNaN(imag)) { currentScroll = real; currentScrollY = imag; currentChart.commands.push({ parseId: parseIdCounter++, time: currentTime, type: 'SCROLL', value: currentScroll, valueY: currentScrollY }); } 
+                        break; 
+                    case "#JPOSSCROLL": 
+                        const args = valueStr.split(' ');
+                        const duration = parseFloat(args[0] || 0) / playbackSpeed;
+                        
+                        let jposDistanceStr = args[1] || "0";
+                        let jposReal = 0.0, jposImag = 0.0, jposParsed = false;
+                        let jposMatch = jposDistanceStr.match(/^([+-]?\d*\.?\d*)\s*([+-]\d*\.?\d*)\s*i$/);
+                        if (jposMatch) { jposReal = parseFloat(jposMatch[1] || '0'); jposImag = parseFloat(jposMatch[2] || '1'); jposParsed = true; }
+                        if (!jposParsed) { jposMatch = jposDistanceStr.match(/^([+-]?\d*\.?\d*)\s*i$/); if (jposMatch) { jposReal = 0.0; jposImag = parseFloat(jposMatch[1] || '1'); if (jposMatch[1] === '+') jposImag = 1; if (jposMatch[1] === '-') jposImag = -1; jposParsed = true; } }
+                        if (!jposParsed) { jposMatch = jposDistanceStr.match(/^([+-]?\d*\.?\d*)$/); if (jposMatch && jposMatch[1] !== "") { jposReal = parseFloat(jposMatch[1]); jposImag = 0.0; jposParsed = true; } }
+
+                        const inputDistanceX = jposParsed ? jposReal : 0;
+                        const inputDistanceY = jposParsed ? jposImag : 0;
+
+                        const direction = parseInt(args[2] || 0);
+                        const calcDistX = (inputDistanceX / JPOS_INPUT_STANDARD_WIDTH) * JPOS_ACTUAL_MEASURE_WIDTH;
+                        const calcDistY = (inputDistanceY / JPOS_INPUT_STANDARD_WIDTH) * JPOS_ACTUAL_MEASURE_WIDTH;
+                        const relativeX = calcDistX * (direction === 0 ? -1 : 1);
+                        const relativeY = -calcDistY * (direction === 0 ? -1 : 1);
+
+                        currentChart.commands.push({ parseId: parseIdCounter++, time: currentTime, type: 'JPOSSCROLL', duration: duration, relativeX: relativeX, relativeY: relativeY, easing: 0 }); 
+                        break; 
+                    case "#BARLINEON": currentBarline = true; currentChart.commands.push({ parseId: parseIdCounter++, time: currentTime, type: 'BARLINEON' }); break; 
+                    case "#BARLINEOFF": currentBarline = false; currentChart.commands.push({ parseId: parseIdCounter++, time: currentTime, type: 'BARLINEOFF' }); break; 
+                    case "#SUDDEN": const suddenArgs = valueStr.split(' '); currentSudden = { n: parseFloat(suddenArgs[0] || 0) / playbackSpeed, m: parseFloat(suddenArgs[1] || 0) / playbackSpeed }; break; 
+                } 
+            }
             
             function processMeasure(noteChars, notePositions, commandsInMeasure) { 
                 if (!currentChart) return; 
@@ -1045,7 +1103,7 @@ BALLOON:10
         function drawWaveform(elapsedTime) {
             if (!isWaveformEnabled || !musicAudioBuffer) return;
             const data = musicAudioBuffer.getChannelData(0); const sampleRate = musicAudioBuffer.sampleRate;
-            const canvasWidth = canvas.clientWidth; const centerY = canvas.clientHeight / 2;
+            const canvasWidth = canvas.clientWidth; const centerY = canvas.clientHeight / 2 + HIT_POSITION_Y;
             const ppsX = BASE_SCROLL_FACTOR * fixedBpmValue * scrollMultiplier;
             ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)'; ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
             const offset = allCourses.globalConfig.OFFSET || 0; const targetTime = coolDownTime + Math.max(0, offset);
@@ -1075,40 +1133,88 @@ BALLOON:10
         }
 
         function updateChartState(timeSec) { 
-            if (!currentChart) { HIT_POSITION_X = HIT_POSITION_X_DEFAULT; hitCircle.style.left = (HIT_POSITION_X_DEFAULT - 30) + 'px'; previewContainer.classList.remove('gogo-time'); return; } 
+            if (!currentChart) { 
+                HIT_POSITION_X = HIT_POSITION_X_DEFAULT; 
+                HIT_POSITION_Y = 0;
+                hitCircle.style.left = (HIT_POSITION_X_DEFAULT - 30) + 'px'; 
+                hitCircle.style.transform = `translateY(-50%)`;
+                donEffectLeft.style.transform = `translateY(-50%)`;
+                donEffectRight.style.transform = `translateY(-50%)`;
+                kaEffectLeft.style.transform = `translateY(-50%)`;
+                kaEffectRight.style.transform = `translateY(-50%)`;
+                previewContainer.classList.remove('gogo-time'); 
+                return; 
+            } 
             
-            state_currentBPM = allCourses.globalConfig.BPM || 120;
-            state_isGogo = false; state_jposStartTime = -Infinity; state_jposDuration = 0; state_jposStartX = HIT_POSITION_X_DEFAULT; state_jposEndX = HIT_POSITION_X_DEFAULT; state_jposEasing = 0;
+            // ポインタ追従化: 時刻ジャンプや巻き戻りが発生した場合に再探索する
+            // ※50ms以上の巻き戻りがあった時だけリセットし、微小なタイマーのブレは無視する
+            if (timeSec < lastStateTime - 0.05 || lastStateTime === -999999 || timeSec - lastStateTime > 1.0) {
+                commandPointer = 0;
+                memo_currentBPM = allCourses.globalConfig.BPM || 120;
+                memo_isGogo = false; 
+                memo_jposStartTime = -Infinity; memo_jposDuration = 0; 
+                memo_jposStartX = HIT_POSITION_X_DEFAULT; memo_jposEndX = HIT_POSITION_X_DEFAULT; 
+                memo_jposStartY = 0; memo_jposEndY = 0;
+                memo_jposEasing = 0;
+            }
+            lastStateTime = timeSec;
 
-            for (let i = 0; i < currentChart.commands.length; i++) {
-                const cmd = currentChart.commands[i]; if (cmd.time > timeSec) continue; 
+            const cmds = currentChart.commands;
+            const n = cmds.length;
+
+            while (commandPointer < n && cmds[commandPointer].time <= timeSec) {
+                const cmd = cmds[commandPointer];
                 switch (cmd.type) { 
-                    case 'BPMCHANGE': state_currentBPM = cmd.value; break; 
-                    case 'GOGOSTART': state_isGogo = true; break; 
-                    case 'GOGOEND': state_isGogo = false; break; 
+                    case 'BPMCHANGE': memo_currentBPM = cmd.value; break; 
+                    case 'GOGOSTART': memo_isGogo = true; break; 
+                    case 'GOGOEND': memo_isGogo = false; break; 
                     case 'JPOSSCROLL': 
-                        if (state_jposStartTime > -Infinity) { 
-                            const prevCmdEndTime = state_jposStartTime + state_jposDuration; 
+                        if (memo_jposStartTime > -Infinity) { 
+                            const prevCmdEndTime = memo_jposStartTime + memo_jposDuration; 
                             if (cmd.time < prevCmdEndTime) { 
-                                const progress = (state_jposDuration === 0) ? 1.0 : (cmd.time - state_jposStartTime) / state_jposDuration; 
-                                const easedProgress = calculateEasing(progress, state_jposEasing); state_jposStartX += (state_jposEndX - state_jposStartX) * easedProgress; 
-                            } else { state_jposStartX = state_jposEndX; } 
+                                const progress = (memo_jposDuration === 0) ? 1.0 : (cmd.time - memo_jposStartTime) / memo_jposDuration; 
+                                const easedProgress = calculateEasing(progress, memo_jposEasing); 
+                                memo_jposStartX += (memo_jposEndX - memo_jposStartX) * easedProgress; 
+                                memo_jposStartY += (memo_jposEndY - memo_jposStartY) * easedProgress;
+                            } else { 
+                                memo_jposStartX = memo_jposEndX; 
+                                memo_jposStartY = memo_jposEndY; 
+                            } 
                         } 
-                        state_jposStartTime = cmd.time; state_jposDuration = cmd.duration; state_jposEndX = state_jposStartX + cmd.relativeX; state_jposEasing = cmd.easing; 
+                        memo_jposStartTime = cmd.time; memo_jposDuration = cmd.duration; 
+                        memo_jposEndX = memo_jposStartX + cmd.relativeX; 
+                        memo_jposEndY = memo_jposStartY + (cmd.relativeY || 0);
+                        memo_jposEasing = cmd.easing; 
                         break; 
                 } 
-            } 
+                commandPointer++;
+            }
 
-            let calculatedHitX = state_jposStartX; 
-            if (state_jposStartTime > -Infinity) { 
-                const cmdEndTime = state_jposStartTime + state_jposDuration; 
+            let calculatedHitX = memo_jposStartX; 
+            let calculatedHitY = memo_jposStartY; 
+            if (memo_jposStartTime > -Infinity) { 
+                const cmdEndTime = memo_jposStartTime + memo_jposDuration; 
                 if (timeSec < cmdEndTime) { 
-                    const progress = (state_jposDuration === 0) ? 1.0 : (timeSec - state_jposStartTime) / state_jposDuration; 
-                    const easedProgress = calculateEasing(progress, state_jposEasing); calculatedHitX = state_jposStartX + (state_jposEndX - state_jposStartX) * easedProgress; 
-                } else { calculatedHitX = state_jposEndX; } 
+                    const progress = (memo_jposDuration === 0) ? 1.0 : (timeSec - memo_jposStartTime) / memo_jposDuration; 
+                    const easedProgress = calculateEasing(progress, memo_jposEasing); 
+                    calculatedHitX = memo_jposStartX + (memo_jposEndX - memo_jposStartX) * easedProgress; 
+                    calculatedHitY = memo_jposStartY + (memo_jposEndY - memo_jposStartY) * easedProgress; 
+                } else { 
+                    calculatedHitX = memo_jposEndX; 
+                    calculatedHitY = memo_jposEndY; 
+                } 
             } 
-            HIT_POSITION_X = calculatedHitX; hitCircle.style.left = (HIT_POSITION_X - 30) + 'px'; previewContainer.classList.toggle('gogo-time', state_isGogo); 
-            if (state_currentBPM !== lastBPM) lastBPM = state_currentBPM; 
+            HIT_POSITION_X = calculatedHitX; 
+            HIT_POSITION_Y = calculatedHitY;
+            hitCircle.style.left = (HIT_POSITION_X - 30) + 'px'; 
+            hitCircle.style.transform = `translateY(calc(-50% + ${HIT_POSITION_Y}px))`;
+            donEffectLeft.style.transform = `translateY(-50%)`;
+            donEffectRight.style.transform = `translateY(-50%)`;
+            kaEffectLeft.style.transform = `translateY(-50%)`;
+            kaEffectRight.style.transform = `translateY(-50%)`;
+
+            previewContainer.classList.toggle('gogo-time', memo_isGogo); 
+            if (memo_currentBPM !== lastBPM) lastBPM = memo_currentBPM; 
         }
 
         function seekChartState(timeSec) { updateChartState(timeSec); }
@@ -1125,13 +1231,44 @@ BALLOON:10
             }
         }
 
+        // --- 判定表示のプーリング最適化 ---
         let lastJudgeTime = 0;
-        function showJudge(text, color) { 
-            const now = performance.now(); if (now - lastJudgeTime < 16) return; lastJudgeTime = now;
-            const element = document.createElement('div'); element.className = 'judge-item'; element.textContent = text; element.style.color = color; judgeDisplay.appendChild(element); setTimeout(() => { if (element.parentElement) judgeDisplay.removeChild(element); }, 300); 
+        const judgePoolSize = 5;
+        const judgePool = [];
+        let judgePoolIndex = 0;
+        for (let i = 0; i < judgePoolSize; i++) {
+            const el = document.createElement('div');
+            el.className = 'judge-item';
+            el.style.opacity = '0';
+            judgeDisplay.appendChild(el);
+            judgePool.push(el);
         }
 
+        function showJudge(text, color) { 
+            const now = performance.now(); if (now - lastJudgeTime < 16) return; lastJudgeTime = now;
+            
+            const el = judgePool[judgePoolIndex];
+            judgePoolIndex = (judgePoolIndex + 1) % judgePoolSize;
+
+            el.textContent = text;
+            el.style.color = color;
+            el.style.animation = 'none';
+            el.offsetHeight; /* trigger reflow */
+            el.style.animation = 'judgeAnim 0.2s ease-out forwards';
+        }
+
+        // --- コンボ表示のプーリング最適化 ---
         let lastComboString = "";
+        const maxComboDigits = 6;
+        const comboSpans = [];
+        for (let i = 0; i < maxComboDigits; i++) {
+            const span = document.createElement('span');
+            span.className = 'combo-digit';
+            span.style.display = 'none';
+            comboDisplay.appendChild(span);
+            comboSpans.push(span);
+        }
+
         function updateComboDisplay() { 
             if (currentCombo < 10) { 
                 comboDisplay.style.opacity = 0; 
@@ -1139,18 +1276,14 @@ BALLOON:10
             } else { 
                 const comboStr = currentCombo.toString();
                 if (lastComboString !== comboStr) {
-                    if (lastComboString.length !== comboStr.length) {
-                        comboDisplay.innerHTML = '';
-                        const isNarrow = currentCombo >= 1000;
-                        for (let char of comboStr) {
-                            const span = document.createElement('span');
-                            span.className = 'combo-digit' + (isNarrow ? ' combo-digit-narrow' : '');
-                            span.textContent = char;
-                            comboDisplay.appendChild(span);
-                        }
-                    } else {
-                        for (let i = 0; i < comboStr.length; i++) {
-                            comboDisplay.children[i].textContent = comboStr[i];
+                    const isNarrow = currentCombo >= 1000;
+                    for (let i = 0; i < maxComboDigits; i++) {
+                        if (i < comboStr.length) {
+                            comboSpans[i].className = 'combo-digit' + (isNarrow ? ' combo-digit-narrow' : '');
+                            comboSpans[i].textContent = comboStr[i];
+                            comboSpans[i].style.display = 'inline-block';
+                        } else {
+                            comboSpans[i].style.display = 'none';
                         }
                     }
                     lastComboString = comboStr;
@@ -1228,18 +1361,41 @@ BALLOON:10
 
         function playerMissCheck(elapsedTime) {
             if (!currentChart) return;
-            const notes = currentChart.regularArr; const n = notes.length; let start = currentChart._autoCheckStart || 0;
+            const notes = currentChart.regularArr; 
+            const n = notes.length; 
+            let start = currentChart._autoCheckStart || 0;
+            let comboChanged = false;
+            
+            // 判定時間を過ぎてしまったノーツを不可(Miss)にする
             while (start < n) {
                 const note = notes[start];
-                if (note.judgeResult !== 'pending') { start++; } else if ((note.type >= '5' && note.type <= '7') && elapsedTime > note.endTime) { note.judgeResult = 'hit'; start++; } else if ((note.type < '5') && note.time < elapsedTime - JUDGE_BAD) { break; } else { break; }
+                if (note.judgeResult !== 'pending') { 
+                    start++; 
+                } else if ((note.type >= '5' && note.type <= '7') && elapsedTime > note.endTime) { 
+                    note.judgeResult = 'hit'; 
+                    start++; 
+                } else if ((note.type >= '1' && note.type <= '4') && elapsedTime > note.time + JUDGE_BAD) { 
+                    note.judgeResult = 'miss'; 
+                    currentCombo = 0; 
+                    lastPlayedComboThreshold = 0; 
+                    comboChanged = true;
+                    start++; 
+                } else { 
+                    break; 
+                }
             }
             currentChart._autoCheckStart = start;
             
-            let comboChanged = false;
+            // 少し先だけ見て、風船(7)の自動ヒット開始処理を行う
             for (let i = start; i < n; i++) {
-                const note = notes[i]; if (note.type === '0') continue; if (note.time > elapsedTime + 0.5) break; if (note.judgeResult !== 'pending' || (note.type >= '5' && note.type <= '7')) continue;
-                if (note.type === '7' && note.hits === 0 && elapsedTime >= note.time) { note.judgeResult = 'hit'; continue; }
-                const diff = note.time - elapsedTime; if (diff < -JUDGE_BAD) { note.judgeResult = 'miss'; currentCombo = 0; lastPlayedComboThreshold = 0; comboChanged = true; }
+                const note = notes[i]; 
+                if (note.type === '0') continue; 
+                // 0.5秒以上先のノーツになったらこれ以上探さない
+                if (note.time > elapsedTime + 0.5) break; 
+                
+                if (note.judgeResult === 'pending' && note.type === '7' && note.hits === 0 && elapsedTime >= note.time) { 
+                    note.judgeResult = 'hit'; 
+                }
             }
             
             if (comboChanged) updateComboDisplay();
@@ -1248,7 +1404,15 @@ BALLOON:10
         function drawNoteStroke(noteType, x, y) { let whiteWidth, blackWidth; if (noteType === '3' || noteType === '4' || noteType === '6') { whiteWidth = 6; blackWidth = 1.5; } else { whiteWidth = 4; blackWidth = 1; } const size = NOTE_SIZE[noteType]; ctx.lineWidth = whiteWidth; ctx.strokeStyle = '#FFFFFF'; ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, size + (whiteWidth / 2) + (blackWidth / 2), 0, Math.PI * 2); ctx.lineWidth = blackWidth; ctx.strokeStyle = '#000000'; ctx.stroke(); }
         
         function updateLogic() {
-            if (audioContext) { currentElapsedTime = simulationStartOffset + (audioContext.currentTime - simulationStartTime); } else { currentElapsedTime += (1000 / renderFPS) / 1000.0; }
+            const _nowPerf = performance.now();
+            if (audioContext) {
+                currentElapsedTime = simulationStartOffset + (audioContext.currentTime - simulationStartTime);
+            } else {
+                // RAF駆動になったため、renderFPS固定間隔ではなく実際の経過時間を使う（モニタのリフレッシュレートに関係なく再生速度を正しく保つ）
+                const _delta = (lastFrameTime > 0) ? (_nowPerf - lastFrameTime) / 1000.0 : (1000 / renderFPS) / 1000.0;
+                currentElapsedTime += _delta;
+            }
+            lastFrameTime = _nowPerf;
             if (chartCoolDownUntil !== null && currentElapsedTime >= chartCoolDownUntil) { chartCoolDownUntil = null; }
             
             if (currentChart.measureEndTime > 0 && currentElapsedTime > Math.max(currentChart.measureEndTime, currentChart.endTime) + 1.0) { 
@@ -1263,10 +1427,14 @@ BALLOON:10
         }
         
         function drawLoop() {
-            if (!isPlaying) return; animationFrameId = requestAnimationFrame(drawLoop);
+            if (!isPlaying) return; 
+            const dStart = performance.now();
+            animationFrameId = requestAnimationFrame(drawLoop);
+            updateLogic();
+            if (!isPlaying) return; // updateLogic内でstopSimulation()が呼ばれた場合はここで打ち切る
             applyPendingHitEffects();
             ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight); drawWaveform(currentElapsedTime);
-            const baseCenterY = canvas.clientHeight / 2; const canvasWidth = canvas.clientWidth, canvasHeight = canvas.clientHeight; const canvasMargin = 100; let activeRollNote = null;
+            const baseCenterY = canvas.clientHeight / 2 + HIT_POSITION_Y; const canvasWidth = canvas.clientWidth, canvasHeight = canvas.clientHeight; const canvasMargin = 100; let activeRollNote = null;
             const chart = currentChart; if (!chart) return;
 
             let binConfig = chart._binConfig;
@@ -1417,11 +1585,14 @@ BALLOON:10
             
             if (activeRollNote && activeRollNote.type !== '7') { rollCountDisplay.textContent = activeRollNote.currentHits; rollCountDisplay.style.opacity = 1; if (activeRollNote.type === '6') rollCountDisplay.style.color = NOTE_COLORS['6']; else rollCountDisplay.style.color = NOTE_COLORS['5']; } else { rollCountDisplay.style.opacity = 0; }
             currentMeasureIndex = findMeasureIndex(currentElapsedTime); updateMeasureDisplay();
+            
+            const dEnd = performance.now();
+            if (dEnd - dStart > 5.0) { console.log(`[DrawLoop Perf] ${(dEnd - dStart).toFixed(2)}ms`); }
         }
 
         function updatePreview(time = currentElapsedTime) { 
             if (!currentChart) { ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight); seekChartState(0); return; } 
-            resizeCanvas(); seekChartState(time); const elapsedTime = time, baseCenterY = canvas.clientHeight / 2; const canvasWidth = canvas.clientWidth, canvasHeight = canvas.clientHeight; const canvasMargin = 100; 
+            resizeCanvas(); seekChartState(time); const elapsedTime = time, baseCenterY = canvas.clientHeight / 2 + HIT_POSITION_Y; const canvasWidth = canvas.clientWidth, canvasHeight = canvas.clientHeight; const canvasMargin = 100; 
             ctx.clearRect(0, 0, canvasWidth, canvasHeight); drawWaveform(elapsedTime);
 
             let binConfig = currentChart._binConfig;
@@ -1562,6 +1733,7 @@ BALLOON:10
         }
 
         function setChartTime(time) { 
+            lastStateTime = -999999; // ポインタ初期化
             if (!currentChart) { currentElapsedTime = 0; currentMeasureIndex = 0; currentCombo = 0; updateComboDisplay(); updateMeasureDisplay(); seekChartState(0); updatePreview(0); return; } 
             const wasPlaying = isPlaying; if (wasPlaying) stopSimulation(); 
             currentElapsedTime = time; currentMeasureIndex = findMeasureIndex(time); let initialCombo = 0; 
@@ -1694,18 +1866,20 @@ BALLOON:10
             playButton.disabled = false;
             
             rollCountDisplay.style.opacity = 0; pendingHitEffects.clear(); lastFrameTime = performance.now();
-            logicIntervalId = setInterval(updateLogic, 1000 / renderFPS); animationFrameId = requestAnimationFrame(drawLoop);
+            animationFrameId = requestAnimationFrame(drawLoop);
         }
         
         function stopSimulation() { 
             if (!isPlaying) return; isPlaying = false; 
+            lastStateTime = -999999; // ポインタ初期化
             if (musicSourceNode) { try { musicSourceNode.stop(); } catch(e) {} musicSourceNode.disconnect(); musicSourceNode = null; }
             if (autoSeSourceNode) { try { autoSeSourceNode.stop(); } catch(e) {} autoSeSourceNode.disconnect(); autoSeSourceNode = null; }
-            stopAtTime = null; chartCoolDownUntil = null; if (animationFrameId) { cancelAnimationFrame(animationFrameId); animationFrameId = null; } if (logicIntervalId) { clearInterval(logicIntervalId); logicIntervalId = null; } 
+            stopAtTime = null; chartCoolDownUntil = null; if (animationFrameId) { cancelAnimationFrame(animationFrameId); animationFrameId = null; } 
             
             playButton.textContent = '再生'; playButton.className = "px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded-lg shadow transition-colors duration-200";
             playButton.disabled = false;
-            editor.disabled = false; judgeDisplay.innerHTML = ''; rollCountDisplay.style.opacity = 0; pendingHitEffects.clear(); updatePreview(currentElapsedTime); 
+            editor.disabled = false; rollCountDisplay.style.opacity = 0; pendingHitEffects.clear(); updatePreview(currentElapsedTime); 
+            for(let i=0; i<judgePoolSize; i++) { judgePool[i].style.opacity = '0'; }
         }
         
         function findMeasureIndex(time) { if (!currentChart) return 0; const times = currentChart.allMeasureTimes; if (times.length === 0) return 0; let lo = 0, hi = times.length - 1, result = 0; while (lo <= hi) { const mid = (lo + hi) >>> 1; if (times[mid] <= time) { result = mid; lo = mid + 1; } else hi = mid - 1; } return result; }
@@ -1733,8 +1907,14 @@ BALLOON:10
         }
 
         function handleKeyDown(e) { 
+            const keyStartTime = performance.now();
             if (e.repeat) return;
-            const keyUpper = e.key.toUpperCase(); const action = fastKeyMap[keyUpper]; if (action) { handlePlayerInput(action.type, action.effect); return; } 
+            const keyUpper = e.key.toUpperCase(); const action = fastKeyMap[keyUpper]; 
+            if (action) { 
+                e.preventDefault(); 
+                handlePlayerInput(action.type, action.effect, keyStartTime); 
+                return; 
+            } 
             if (!isPlaying && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); if (!currentChart || currentChart.barlineTimes.length === 0) return; if (e.key === 'ArrowUp') setChartTime(currentChart.barlineTimes[currentChart.barlineTimes.length - 1]); else if (e.key === 'ArrowDown') setChartTime(currentChart.barlineTimes[0]); return; } 
             if (!isPlaying && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); startArrowKeyScroll(e.key, e.key === 'ArrowLeft' ? -1 : 1); return; }
             if (e.key === ' ') { e.preventDefault(); playMeasure(); } 
@@ -1742,29 +1922,46 @@ BALLOON:10
         function handleKeyUp(e) { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { if (arrowKeyTimers[e.key]) { clearTimeout(arrowKeyTimers[e.key].timer); arrowKeyTimers[e.key] = null; } } }
         previewContainer.addEventListener('keydown', handleKeyDown); previewContainer.addEventListener('keyup', handleKeyUp);
         
-        function handlePlayerInput(inputType, hitEffectType) { 
+        function handlePlayerInput(inputType, hitEffectType, keyStartTime) { 
             if (!isPlaying || isAutoPlay || !currentChart || chartCoolDownUntil !== null) return; 
-            showHitEffect(hitEffectType); applyPendingHitEffects(); playSE(inputType); 
+            
+            const pStart = performance.now();
+            
+            showHitEffect(hitEffectType); applyPendingHitEffects(); 
+            const pEffect = performance.now();
+            
+            playSE(inputType); 
+            const pSe = performance.now();
+            
             const elapsedTime = currentElapsedTime; let hitRoll = false; 
-            const regularArr = currentChart.regularArr; const startIdx = currentChart._autoCheckStart || 0; const n = regularArr.length;
+            const regularArr = currentChart.regularArr; 
+            const n = regularArr.length;
 
+            let startIdx = currentChart._autoCheckStart || 0;
             for (let i = startIdx; i < n; i++) { 
-                const note = regularArr[i]; if (note.time > elapsedTime + JUDGE_BAD) break;
+                const note = regularArr[i]; 
+                if (note.time > elapsedTime) break;
                 if (note.type === '0' || note.type < '5' || note.judgeResult !== 'pending' || !(elapsedTime >= note.time && elapsedTime <= note.endTime)) continue; 
                 if (note.type === '5' || note.type === '6') { hitRoll = true; note.currentHits++; } 
                 else if (note.type === '7') { if (inputType === 'don') { hitRoll = true; note.currentHits++; if (note.hits > 0 && note.currentHits >= note.hits) { note.judgeResult = 'hit'; playSE('balloon'); } } } 
                 if (hitRoll) break; 
             } 
-            if (hitRoll) return; 
             
             let targetNote = null, minDiff = Infinity; 
-            for (let i = startIdx; i < n; i++) { 
-                const note = regularArr[i]; if (note.type === '0' || note.judgeResult !== 'pending' || (note.type >= '5' && note.type <= '7') || note.type === 'BARLINE') continue; 
-                const diff = note.time - elapsedTime; if (diff > JUDGE_BAD) break;
-                const absDiff = Math.abs(diff); if (absDiff > JUDGE_BAD) continue; 
-                const noteType = (note.type === '1' || note.type === '3') ? 'don':'ka'; if (noteType !== inputType) continue; 
-                if (absDiff < minDiff) { minDiff = absDiff; targetNote = note; } 
-            } 
+            if (!hitRoll) {
+                for (let i = startIdx; i < n; i++) { 
+                    const note = regularArr[i]; 
+                    if (note.time > elapsedTime + JUDGE_BAD) break;
+                    if (note.type === '0' || note.judgeResult !== 'pending' || (note.type >= '5' && note.type <= '7') || note.type === 'BARLINE') continue; 
+                    const diff = note.time - elapsedTime;
+                    const absDiff = Math.abs(diff); if (absDiff > JUDGE_BAD) continue; 
+                    const noteType = (note.type === '1' || note.type === '3') ? 'don':'ka'; if (noteType !== inputType) continue; 
+                    if (absDiff < minDiff) { minDiff = absDiff; targetNote = note; } 
+                } 
+            }
+            
+            const pSearch = performance.now();
+            
             if (targetNote) { 
                 targetNote.judgeResult = 'hit'; 
                 if (minDiff <= JUDGE_PERFECT) { showJudge('良', '#FFD700'); currentCombo++; checkAndPlayComboVoice(currentCombo); } 
@@ -1772,6 +1969,19 @@ BALLOON:10
                 else { showJudge('不可', '#1E90FF'); currentCombo = 0; lastPlayedComboThreshold = 0; } 
                 updateComboDisplay(); 
             } 
+            
+            const pUI = performance.now();
+            
+            const searchTime = (pSearch - pSe);
+            const scriptTotal = pUI - keyStartTime;
+            
+            /*
+            requestAnimationFrame(() => {
+                const renderTime = performance.now();
+                const renderDelay = renderTime - keyStartTime;
+                console.log(`[Input Perf] KeyDelay: ${(pStart - keyStartTime).toFixed(2)}ms | EffectDOM: ${(pEffect - pStart).toFixed(2)}ms | SE: ${(pSe - pEffect).toFixed(2)}ms | Search: ${searchTime.toFixed(2)}ms | UI_DOM: ${(pUI - pSearch).toFixed(2)}ms | JS_Total: ${scriptTotal.toFixed(2)}ms | RenderDelay: ${renderDelay.toFixed(2)}ms`);
+            });
+            */
         }
         
         function setupDropdown(buttonId, menuId) { const button = document.getElementById(buttonId); const menu = document.getElementById(menuId); button.addEventListener('click', (e) => { e.stopPropagation(); menu.style.display = menu.style.display === 'block' ? 'none' : 'block'; }); menu.addEventListener('click', (e) => { e.stopPropagation(); }); }
